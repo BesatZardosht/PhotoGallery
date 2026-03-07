@@ -20,6 +20,7 @@ import com.example.photogallery.presentation.navigation.GalleryRoute
 import com.example.photogallery.presentation.navigation.photoGraph
 import com.example.photogallery.upload.presentation.UploadViewModel
 import com.example.photogallery.upload.presentation.navigation.UploadRoute
+import com.example.photogallery.upload.presentation.navigation.UploadedPhotoDetailRoute
 import com.example.photogallery.upload.presentation.navigation.uploadGraph
 
 @Composable
@@ -60,6 +61,9 @@ fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
                     onSignOut = authViewModel::signOut,
                     onNavigateToUpload = { navController.navigate(UploadRoute) },
                     uploadedPhotos = uploadedAsPhotos,
+                    onPhotoClick = { photo ->
+                        navController.navigate(UploadedPhotoDetailRoute(uploadId = -photo.id.toLong()))
+                    },
                 )
                 uploadGraph(navController)
             }

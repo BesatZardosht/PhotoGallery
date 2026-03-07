@@ -13,6 +13,12 @@ interface UploadedPhotoDao {
     @Query("SELECT * FROM uploaded_photos ORDER BY uploadedAt DESC")
     fun getAllUploadedPhotos(): Flow<List<UploadedPhotoEntity>>
 
+    @Query("SELECT * FROM uploaded_photos WHERE id = :id")
+    fun getById(id: Long): Flow<UploadedPhotoEntity?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(photo: UploadedPhotoEntity): Long
+
+    @Query("UPDATE uploaded_photos SET note = :note WHERE id = :id")
+    suspend fun updateNote(id: Long, note: String?)
 }

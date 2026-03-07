@@ -25,19 +25,20 @@ fun NavGraphBuilder.photoGraph(
     onSignOut: () -> Unit,
     onNavigateToUpload: () -> Unit,
     uploadedPhotos: List<Photo> = emptyList(),
+    onPhotoClick: (Photo) -> Unit = { photo ->
+        navController.navigate(
+            DetailRoute(
+                photoId = photo.id,
+                title = photo.title,
+                url = photo.url,
+                thumbnailUrl = photo.thumbnailUrl,
+            )
+        )
+    },
 ) {
     composable<GalleryRoute> {
         GalleryScreen(
-            onPhotoClick = { photo ->
-                navController.navigate(
-                    DetailRoute(
-                        photoId = photo.id,
-                        title = photo.title,
-                        url = photo.url,
-                        thumbnailUrl = photo.thumbnailUrl,
-                    )
-                )
-            },
+            onPhotoClick = onPhotoClick,
             onSignOut = onSignOut,
             onNavigateToUpload = onNavigateToUpload,
             uploadedPhotos = uploadedPhotos,

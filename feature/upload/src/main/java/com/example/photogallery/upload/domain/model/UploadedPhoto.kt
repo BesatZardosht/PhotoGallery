@@ -7,4 +7,5 @@ data class UploadedPhoto(
     val driveUrl: String,
     val localUri: String,
     val uploadedAt: Long,
+    val note: String? = null,
 )

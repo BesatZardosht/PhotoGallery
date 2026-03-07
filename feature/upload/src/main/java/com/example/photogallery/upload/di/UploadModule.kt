@@ -2,6 +2,7 @@ package com.example.photogallery.upload.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.photogallery.upload.data.local.MIGRATION_1_2
 import com.example.photogallery.upload.data.local.UploadDatabase
 import com.example.photogallery.upload.data.local.dao.UploadedPhotoDao
 import com.example.photogallery.upload.data.remote.DriveUploadService
@@ -27,7 +28,7 @@ object UploadModule {
             context,
             UploadDatabase::class.java,
             "upload.db",
-        ).build()
+        ).addMigrations(MIGRATION_1_2).build()
 
     @Provides
     fun provideUploadedPhotoDao(db: UploadDatabase): UploadedPhotoDao =

@@ -2,12 +2,20 @@ package com.example.photogallery.upload.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.photogallery.upload.data.local.dao.UploadedPhotoDao
 import com.example.photogallery.upload.data.local.entity.UploadedPhotoEntity
 
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE uploaded_photos ADD COLUMN note TEXT")
+    }
+}
+
 @Database(
     entities = [UploadedPhotoEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class UploadDatabase : RoomDatabase() {

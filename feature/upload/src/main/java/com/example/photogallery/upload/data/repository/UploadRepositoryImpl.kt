@@ -26,6 +26,11 @@ class UploadRepositoryImpl(
     override fun getUploadedPhotos(): Flow<List<UploadedPhoto>> =
         dao.getAllUploadedPhotos().map { entities -> entities.map { it.toDomain() } }
 
+    override fun getUploadedPhotoById(id: Long): Flow<UploadedPhoto?> =
+        dao.getById(id).map { it?.toDomain() }
+
+    override suspend fun updateNote(id: Long, note: String?) = dao.updateNote(id, note)
+
     override suspend fun uploadToDrive(
         uri: Uri,
         fileName: String,
