@@ -1,6 +1,5 @@
 package com.example.photogallery.presentation.gallery
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,18 +13,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,17 +33,20 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.photogallery.domain.model.Photo
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,7 +57,6 @@ fun GalleryScreen(
     uploadedPhotos: List<Photo> = emptyList(),
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -77,16 +76,10 @@ fun GalleryScreen(
                         onClick = viewModel::refresh,
                         enabled = !isRefreshing,
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = "Refresh",
-                        )
+                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh")
                     }
                     IconButton(onClick = onSignOut) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Sign out",
-                        )
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -102,67 +95,81 @@ fun GalleryScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            PhotoGrid(
-                photos = uploadedPhotos,
-                onPhotoClick = onPhotoClick,
-                onDownload = viewModel::downloadPhoto,
-            )
+            if (uploadedPhotos.isEmpty()) {
+                EmptyState(modifier = Modifier.fillMaxSize())
+            } else {
+                GroupedPhotoGrid(
+                    photos = uploadedPhotos,
+                    onPhotoClick = onPhotoClick,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun ErrorState(
-    message: String,
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun GroupedPhotoGrid(
+    photos: List<Photo>,
+    onPhotoClick: (Photo) -> Unit,
 ) {
+    val groups = remember(photos) { groupByDay(photos) }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        contentPadding = PaddingValues(bottom = 80.dp), // avoid FAB overlap
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        groups.forEach { (label, dayPhotos) ->
+            // Full-width day header
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+            }
+
+            items(dayPhotos, key = { it.id }) { photo ->
+                PhotoGridItem(
+                    photo = photo,
+                    onClick = { onPhotoClick(photo) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyState(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = Icons.Filled.Warning,
+            imageVector = Icons.Filled.CloudUpload,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
         Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.error,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 32.dp),
+            text = "No photos yet",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(24.dp))
-        FilledTonalButton(onClick = onRetry) {
-            Text("Retry")
-        }
-    }
-}
-
-@Composable
-private fun PhotoGrid(
-    photos: List<Photo>,
-    onPhotoClick: (Photo) -> Unit,
-    onDownload: (Photo) -> Unit,
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        items(photos, key = { it.id }) { photo ->
-            PhotoGridItem(
-                photo = photo,
-                onClick = { onPhotoClick(photo) },
-                onDownload = { onDownload(photo) },
-            )
-        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "Tap the camera button to upload your first photo",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -170,7 +177,6 @@ private fun PhotoGrid(
 private fun PhotoGridItem(
     photo: Photo,
     onClick: () -> Unit,
-    onDownload: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -184,30 +190,35 @@ private fun PhotoGridItem(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Gradient scrim + download button
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)),
-                    )
-                )
-                .align(Alignment.BottomStart),
-            contentAlignment = Alignment.BottomEnd,
-        ) {
-            IconButton(
-                onClick = onDownload,
-                modifier = Modifier.size(40.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Download,
-                    contentDescription = "Download ${photo.title}",
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
     }
+}
+
+// Groups photos by calendar day, sorted newest first
+private fun groupByDay(photos: List<Photo>): List<Pair<String, List<Photo>>> {
+    val todayStart = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val yesterdayStart = todayStart - 86_400_000L
+
+    return photos
+        .sortedByDescending { it.time }
+        .groupBy { photo ->
+            Calendar.getInstance().apply {
+                timeInMillis = photo.time
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+        .entries
+        .sortedByDescending { it.key }
+        .map { (dayStart, dayPhotos) ->
+            val label = when {
+                dayStart >= todayStart -> "Today"
+                dayStart >= yesterdayStart -> "Yesterday"
+                else -> SimpleDateFormat("MMMM d, yyyy", Locale.getDefault())
+                    .format(Date(dayStart))
+            }
+            label to dayPhotos
+        }
 }

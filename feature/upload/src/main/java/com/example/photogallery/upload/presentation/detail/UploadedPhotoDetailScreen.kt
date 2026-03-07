@@ -109,23 +109,6 @@ fun UploadedPhotoDetailScreen(
 
             Column(modifier = Modifier.padding(16.dp)) {
 
-                // Drive URL
-                Text(
-                    text = "Drive URL",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = currentPhoto.driveUrl,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-
-                Spacer(Modifier.height(20.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(16.dp))
-
                 // Time section
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
