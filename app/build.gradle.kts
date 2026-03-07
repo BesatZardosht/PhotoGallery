@@ -45,19 +45,23 @@ android {
 
 dependencies {
     implementation(project(":feature:photo"))
+    implementation(project(":feature:auth"))
 
     // Core
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
 
-    // Compose BOM (needed for Theme.kt)
+    // Compose BOM (needed for Theme + AppNavHost)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.navigation.compose)
 
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    implementation(libs.hilt.navigation.compose)
     implementation(libs.hilt.work)
     ksp(libs.hilt.ext.compiler)
 

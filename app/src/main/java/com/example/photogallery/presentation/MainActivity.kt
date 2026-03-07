@@ -9,8 +9,8 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.photogallery.AppNavHost
 import com.example.photogallery.data.worker.SyncWorker
-import com.example.photogallery.presentation.navigation.AppNavHost
 import com.example.photogallery.presentation.theme.PhotoGalleryTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.concurrent.TimeUnit
@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
 
     private fun scheduleSyncWorker() {
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.UNMETERED) // Wi-Fi only
+            .setRequiredNetworkType(NetworkType.UNMETERED)
             .setRequiresCharging(true)
             .build()
 

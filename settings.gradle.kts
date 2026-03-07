@@ -25,4 +25,5 @@ dependencyResolutionManagement {
 rootProject.name = "Photo Gallery"
 include(":app")
 include(":feature:photo")
+include(":feature:auth")
  
