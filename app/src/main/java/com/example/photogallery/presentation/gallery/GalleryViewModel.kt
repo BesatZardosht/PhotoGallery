@@ -2,8 +2,8 @@ package com.example.photogallery.presentation.gallery
 
 import android.app.DownloadManager
 import android.content.Context
-import android.net.Uri
 import android.os.Environment
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.photogallery.domain.model.Photo
@@ -20,7 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class GalleryViewModel @Inject constructor(
     getPhotosUseCase: GetPhotosUseCase,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val uiState: StateFlow<PhotoUiState> = getPhotosUseCase()
@@ -33,7 +33,7 @@ class GalleryViewModel @Inject constructor(
         )
 
     fun downloadPhoto(photo: Photo) {
-        val request = DownloadManager.Request(Uri.parse(photo.url))
+        val request = DownloadManager.Request(photo.url.toUri())
             .setTitle(photo.title)
             .setDescription("Downloading photo")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
