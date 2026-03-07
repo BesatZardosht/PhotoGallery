@@ -30,6 +30,7 @@ class UploadRepositoryImpl(
         dao.getById(id).map { it?.toDomain() }
 
     override suspend fun updateNote(id: Long, note: String?) = dao.updateNote(id, note)
+    override suspend fun updateTime(id: Long, time: Long) = dao.updateTime(id, time)
 
     override suspend fun uploadToDrive(
         uri: Uri,

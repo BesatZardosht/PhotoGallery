@@ -9,4 +9,5 @@ interface UploadRepository {
     fun getUploadedPhotoById(id: Long): Flow<UploadedPhoto?>
     suspend fun uploadToDrive(uri: Uri, fileName: String, accessToken: String): UploadedPhoto
     suspend fun updateNote(id: Long, note: String?)
+    suspend fun updateTime(id: Long, time: Long)
 }

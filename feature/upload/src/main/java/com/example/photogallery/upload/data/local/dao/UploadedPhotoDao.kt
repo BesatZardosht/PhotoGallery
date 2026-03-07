@@ -21,4 +21,7 @@ interface UploadedPhotoDao {
 
     @Query("UPDATE uploaded_photos SET note = :note WHERE id = :id")
     suspend fun updateNote(id: Long, note: String?)
+
+    @Query("UPDATE uploaded_photos SET time = :time WHERE id = :id")
+    suspend fun updateTime(id: Long, time: Long)
 }

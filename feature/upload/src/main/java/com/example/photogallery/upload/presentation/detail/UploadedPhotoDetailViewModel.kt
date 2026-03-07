@@ -7,6 +7,7 @@ import androidx.navigation.toRoute
 import com.example.photogallery.upload.domain.model.UploadedPhoto
 import com.example.photogallery.upload.domain.usecase.GetUploadedPhotoByIdUseCase
 import com.example.photogallery.upload.domain.usecase.UpdateNoteUseCase
+import com.example.photogallery.upload.domain.usecase.UpdateTimeUseCase
 import com.example.photogallery.upload.presentation.navigation.UploadedPhotoDetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,6 +21,7 @@ class UploadedPhotoDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     getUploadedPhotoByIdUseCase: GetUploadedPhotoByIdUseCase,
     private val updateNoteUseCase: UpdateNoteUseCase,
+    private val updateTimeUseCase: UpdateTimeUseCase,
 ) : ViewModel() {
 
     private val uploadId: Long = savedStateHandle.toRoute<UploadedPhotoDetailRoute>().uploadId
@@ -35,5 +37,9 @@ class UploadedPhotoDetailViewModel @Inject constructor(
 
     fun deleteNote() {
         viewModelScope.launch { updateNoteUseCase(uploadId, null) }
+    }
+
+    fun updateTime(time: Long) {
+        viewModelScope.launch { updateTimeUseCase(uploadId, time) }
     }
 }

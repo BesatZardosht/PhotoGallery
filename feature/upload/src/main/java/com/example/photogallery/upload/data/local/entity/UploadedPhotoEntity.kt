@@ -12,6 +12,7 @@ data class UploadedPhotoEntity(
     val driveUrl: String,
     val localUri: String,
     val uploadedAt: Long = System.currentTimeMillis(),
+    val time: Long = uploadedAt,
     val note: String? = null,
 )
 
@@ -22,5 +23,6 @@ fun UploadedPhotoEntity.toDomain() = UploadedPhoto(
     driveUrl = driveUrl,
     localUri = localUri,
     uploadedAt = uploadedAt,
+    time = time,
     note = note,
 )
