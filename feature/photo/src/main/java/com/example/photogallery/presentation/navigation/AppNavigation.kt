@@ -1,9 +1,9 @@
 package com.example.photogallery.presentation.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.photogallery.domain.model.Photo
 import com.example.photogallery.presentation.detail.DetailScreen
@@ -26,7 +26,8 @@ data class DetailRoute(
 // ---------- NavHost ----------
 
 @Composable
-fun AppNavHost(navController: NavHostController) {
+fun AppNavHost() {
+    val navController = rememberNavController()
     NavHost(
         navController = navController,
         startDestination = GalleryRoute,

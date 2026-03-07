@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.navigation.compose.rememberNavController
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -25,8 +24,7 @@ class MainActivity : ComponentActivity() {
         scheduleSyncWorker()
         setContent {
             PhotoGalleryTheme {
-                val navController = rememberNavController()
-                AppNavHost(navController = navController)
+                AppNavHost()
             }
         }
     }
