@@ -40,7 +40,7 @@ fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
         is AuthSession.SignedIn -> {
             val navController = rememberNavController()
             NavHost(navController = navController, startDestination = GalleryRoute) {
-                photoGraph(navController)
+                photoGraph(navController, onSignOut = authViewModel::signOut)
             }
         }
     }

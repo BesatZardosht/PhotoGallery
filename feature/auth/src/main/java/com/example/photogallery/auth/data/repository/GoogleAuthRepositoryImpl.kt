@@ -21,7 +21,7 @@ import javax.inject.Inject
  * Replace with your Web Client ID from Google Cloud Console:
  * console.cloud.google.com → APIs & Services → Credentials → OAuth 2.0 Client IDs → Web client
  */
-private const val WEB_CLIENT_ID = "YOUR_WEB_CLIENT_ID_HERE"
+private const val WEB_CLIENT_ID = "925137388261-mrv15cv0d6mcd0gi42tl2f2d9i5hmehg.apps.googleusercontent.com"
 
 class GoogleAuthRepositoryImpl @Inject constructor(
     @AuthDataStore private val dataStore: DataStore<Preferences>,
