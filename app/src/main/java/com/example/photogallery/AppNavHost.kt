@@ -17,6 +17,8 @@ import com.example.photogallery.auth.presentation.navigation.AuthRoute
 import com.example.photogallery.auth.presentation.navigation.authGraph
 import com.example.photogallery.presentation.navigation.GalleryRoute
 import com.example.photogallery.presentation.navigation.photoGraph
+import com.example.photogallery.upload.presentation.navigation.UploadRoute
+import com.example.photogallery.upload.presentation.navigation.uploadGraph
 
 @Composable
 fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
@@ -40,7 +42,12 @@ fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
         is AuthSession.SignedIn -> {
             val navController = rememberNavController()
             NavHost(navController = navController, startDestination = GalleryRoute) {
-                photoGraph(navController, onSignOut = authViewModel::signOut)
+                photoGraph(
+                    navController = navController,
+                    onSignOut = authViewModel::signOut,
+                    onNavigateToUpload = { navController.navigate(UploadRoute) },
+                )
+                uploadGraph(navController)
             }
         }
     }

@@ -1,0 +1,64 @@
+package com.example.photogallery.upload.data.repository
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import com.example.photogallery.upload.data.local.dao.UploadedPhotoDao
+import com.example.photogallery.upload.data.local.entity.UploadedPhotoEntity
+import com.example.photogallery.upload.data.local.entity.toDomain
+import com.example.photogallery.upload.data.remote.DriveUploadService
+import com.example.photogallery.upload.domain.model.UploadedPhoto
+import com.example.photogallery.upload.domain.repository.UploadRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+
+class UploadRepositoryImpl(
+    private val dao: UploadedPhotoDao,
+    private val driveUploadService: DriveUploadService,
+    private val context: Context,
+) : UploadRepository {
+
+    override fun getUploadedPhotos(): Flow<List<UploadedPhoto>> =
+        dao.getAllUploadedPhotos().map { entities -> entities.map { it.toDomain() } }
+
+    override suspend fun uploadToDrive(
+        uri: Uri,
+        fileName: String,
+        accessToken: String,
+    ): UploadedPhoto = withContext(Dispatchers.IO) {
+        val imageBytes = compressImage(uri)
+
+        val fileId = driveUploadService.uploadFile(
+            imageBytes = imageBytes,
+            fileName = fileName,
+            accessToken = accessToken,
+        )
+
+        val driveUrl = "https://drive.google.com/file/d/$fileId/view"
+
+        val entity = UploadedPhotoEntity(
+            fileId = fileId,
+            fileName = fileName,
+            driveUrl = driveUrl,
+            localUri = uri.toString(),
+        )
+        val insertedId = dao.insert(entity)
+        entity.copy(id = insertedId).toDomain()
+    }
+
+    private fun compressImage(uri: Uri): ByteArray {
+        val inputStream = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Cannot open URI: $uri")
+        val bitmap = inputStream.use { BitmapFactory.decodeStream(it) }
+            ?: throw IOException("Cannot decode image from URI: $uri")
+
+        return ByteArrayOutputStream().also { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        }.toByteArray()
+    }
+}

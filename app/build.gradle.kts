@@ -46,6 +46,7 @@ android {
 dependencies {
     implementation(project(":feature:photo"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:upload"))
 
     // Core
     implementation(libs.androidx.appcompat)

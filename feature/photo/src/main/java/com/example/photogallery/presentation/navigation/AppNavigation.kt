@@ -20,7 +20,11 @@ data class DetailRoute(
     val thumbnailUrl: String,
 )
 
-fun NavGraphBuilder.photoGraph(navController: NavController, onSignOut: () -> Unit) {
+fun NavGraphBuilder.photoGraph(
+    navController: NavController,
+    onSignOut: () -> Unit,
+    onNavigateToUpload: () -> Unit,
+) {
     composable<GalleryRoute> {
         GalleryScreen(
             onPhotoClick = { photo ->
@@ -34,6 +38,7 @@ fun NavGraphBuilder.photoGraph(navController: NavController, onSignOut: () -> Un
                 )
             },
             onSignOut = onSignOut,
+            onNavigateToUpload = onNavigateToUpload,
         )
     }
 

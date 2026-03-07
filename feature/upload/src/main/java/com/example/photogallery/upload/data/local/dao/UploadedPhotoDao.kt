@@ -1,0 +1,18 @@
+package com.example.photogallery.upload.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.example.photogallery.upload.data.local.entity.UploadedPhotoEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface UploadedPhotoDao {
+
+    @Query("SELECT * FROM uploaded_photos ORDER BY uploadedAt DESC")
+    fun getAllUploadedPhotos(): Flow<List<UploadedPhotoEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(photo: UploadedPhotoEntity): Long
+}
