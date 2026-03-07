@@ -54,6 +54,7 @@ fun GalleryScreen(
     onPhotoClick: (Photo) -> Unit,
     onSignOut: () -> Unit,
     onNavigateToUpload: () -> Unit,
+    uploadedPhotos: List<Photo> = emptyList(),
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -101,23 +102,11 @@ fun GalleryScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when (val state = uiState) {
-                is PhotoUiState.Loading -> Box(Modifier.fillMaxSize()) {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }
-
-                is PhotoUiState.Error -> ErrorState(
-                    message = state.message,
-                    onRetry = viewModel::refresh,
-                    modifier = Modifier.fillMaxSize(),
-                )
-
-                is PhotoUiState.Success -> PhotoGrid(
-                    photos = state.photos,
-                    onPhotoClick = onPhotoClick,
-                    onDownload = viewModel::downloadPhoto,
-                )
-            }
+            PhotoGrid(
+                photos = uploadedPhotos,
+                onPhotoClick = onPhotoClick,
+                onDownload = viewModel::downloadPhoto,
+            )
         }
     }
 }

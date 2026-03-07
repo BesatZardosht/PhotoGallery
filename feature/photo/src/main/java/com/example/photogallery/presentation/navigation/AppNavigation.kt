@@ -24,6 +24,7 @@ fun NavGraphBuilder.photoGraph(
     navController: NavController,
     onSignOut: () -> Unit,
     onNavigateToUpload: () -> Unit,
+    uploadedPhotos: List<Photo> = emptyList(),
 ) {
     composable<GalleryRoute> {
         GalleryScreen(
@@ -39,6 +40,7 @@ fun NavGraphBuilder.photoGraph(
             },
             onSignOut = onSignOut,
             onNavigateToUpload = onNavigateToUpload,
+            uploadedPhotos = uploadedPhotos,
         )
     }
 

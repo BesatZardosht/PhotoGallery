@@ -15,8 +15,10 @@ import com.example.photogallery.auth.presentation.AuthSession
 import com.example.photogallery.auth.presentation.AuthViewModel
 import com.example.photogallery.auth.presentation.navigation.AuthRoute
 import com.example.photogallery.auth.presentation.navigation.authGraph
+import com.example.photogallery.domain.model.Photo
 import com.example.photogallery.presentation.navigation.GalleryRoute
 import com.example.photogallery.presentation.navigation.photoGraph
+import com.example.photogallery.upload.presentation.UploadViewModel
 import com.example.photogallery.upload.presentation.navigation.UploadRoute
 import com.example.photogallery.upload.presentation.navigation.uploadGraph
 
@@ -41,11 +43,23 @@ fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
 
         is AuthSession.SignedIn -> {
             val navController = rememberNavController()
+            val uploadViewModel: UploadViewModel = hiltViewModel()
+            val uploadUiState by uploadViewModel.uiState.collectAsStateWithLifecycle()
+            val uploadedAsPhotos = uploadUiState.uploadedPhotos.map { u ->
+                Photo(
+                    id = -u.id.toInt(),
+                    albumId = -1,
+                    title = u.fileName,
+                    url = u.driveUrl,
+                    thumbnailUrl = u.localUri,
+                )
+            }
             NavHost(navController = navController, startDestination = GalleryRoute) {
                 photoGraph(
                     navController = navController,
                     onSignOut = authViewModel::signOut,
                     onNavigateToUpload = { navController.navigate(UploadRoute) },
+                    uploadedPhotos = uploadedAsPhotos,
                 )
                 uploadGraph(navController)
             }
