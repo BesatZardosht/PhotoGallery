@@ -46,6 +46,8 @@ class UploadRepositoryImpl(
         uri: Uri,
         fileName: String,
         accessToken: String,
+        note: String?,
+        time: Long,
     ): UploadedPhoto = withContext(Dispatchers.IO) {
         val imageBytes = compressImage(uri)
 
@@ -62,6 +64,8 @@ class UploadRepositoryImpl(
             fileName = fileName,
             driveUrl = driveUrl,
             localUri = uri.toString(),
+            note = note?.takeIf { it.isNotBlank() },
+            time = time,
         )
         val insertedId = dao.insert(entity)
         entity.copy(id = insertedId).toDomain()

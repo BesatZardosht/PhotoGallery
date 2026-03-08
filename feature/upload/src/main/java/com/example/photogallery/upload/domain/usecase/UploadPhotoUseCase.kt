@@ -8,6 +8,11 @@ import javax.inject.Inject
 class UploadPhotoUseCase @Inject constructor(
     private val uploadRepository: UploadRepository,
 ) {
-    suspend operator fun invoke(uri: Uri, fileName: String, accessToken: String): UploadedPhoto =
-        uploadRepository.uploadToDrive(uri, fileName, accessToken)
+    suspend operator fun invoke(
+        uri: Uri,
+        fileName: String,
+        accessToken: String,
+        note: String?,
+        time: Long,
+    ): UploadedPhoto = uploadRepository.uploadToDrive(uri, fileName, accessToken, note, time)
 }

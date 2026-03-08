@@ -60,11 +60,19 @@ class UploadViewModel @Inject constructor(
     private var pendingFileName: String? = null
 
     fun onPhotoSelected(uri: Uri) {
-        _uiState.update { it.copy(selectedPhotoUri = uri) }
+        _uiState.update { it.copy(selectedPhotoUri = uri, time = System.currentTimeMillis()) }
     }
 
     fun clearSelectedPhoto() {
         _uiState.update { it.copy(selectedPhotoUri = null) }
+    }
+
+    fun setNote(note: String) {
+        _uiState.update { it.copy(note = note) }
+    }
+
+    fun setTime(time: Long) {
+        _uiState.update { it.copy(time = time) }
     }
 
     /** Entry point: request Drive auth then upload. */
@@ -148,9 +156,16 @@ class UploadViewModel @Inject constructor(
     private fun doUpload(uri: Uri, fileName: String, accessToken: String) {
         viewModelScope.launch {
             try {
-                val photo = uploadPhotoUseCase(uri, fileName, accessToken)
+                val state = _uiState.value
+                val photo = uploadPhotoUseCase(
+                    uri = uri,
+                    fileName = fileName,
+                    accessToken = accessToken,
+                    note = state.note.takeIf { it.isNotBlank() },
+                    time = state.time,
+                )
                 _events.emit(UploadEvent.UploadSuccess(photo.driveUrl))
-                _uiState.update { it.copy(isUploading = false, selectedPhotoUri = null) }
+                _uiState.update { it.copy(isUploading = false, selectedPhotoUri = null, note = "", time = System.currentTimeMillis()) }
             } catch (e: IOException) {
                 _events.emit(UploadEvent.ShowError(e.message ?: "Upload failed"))
                 _uiState.update { it.copy(isUploading = false) }

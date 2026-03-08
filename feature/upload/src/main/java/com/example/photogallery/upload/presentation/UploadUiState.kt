@@ -8,6 +8,8 @@ data class UploadUiState(
     val selectedPhotoUri: Uri? = null,
     val isUploading: Boolean = false,
     val uploadedPhotos: List<UploadedPhoto> = emptyList(),
+    val note: String = "",
+    val time: Long = System.currentTimeMillis(),
 )
 
 sealed class UploadEvent {
