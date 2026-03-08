@@ -352,36 +352,35 @@ private fun GridPhotoItem(photo: Photo, onClick: () -> Unit) {
 @Composable
 private fun ListPhotoItem(photo: Photo, onClick: () -> Unit) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         SubcomposeAsyncImage(
             model = photo.thumbnailUrl,
             contentDescription = photo.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(120.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
-            loading = { androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp)) },
+            loading = { androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp)) },
             error = {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.BrokenImage, contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.BrokenImage, contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = formatTime(photo.time),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!photo.note.isNullOrBlank()) {
-                Spacer(Modifier.height(2.dp))
                 Text(
                     text = photo.note,
                     style = MaterialTheme.typography.bodyMedium,
