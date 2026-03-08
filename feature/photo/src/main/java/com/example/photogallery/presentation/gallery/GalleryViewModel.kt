@@ -1,9 +1,6 @@
 package com.example.photogallery.presentation.gallery
 
-import android.app.DownloadManager
 import android.content.Context
-import android.os.Environment
-import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.photogallery.domain.model.Photo
@@ -21,6 +18,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val PREFS_NAME = "gallery_prefs"
+private const val KEY_VIEW_MODE = "view_mode_grid"
+
 @HiltViewModel
 class GalleryViewModel @Inject constructor(
     getPhotosUseCase: GetPhotosUseCase,
@@ -28,8 +28,18 @@ class GalleryViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private val _isGridView = MutableStateFlow(prefs.getBoolean(KEY_VIEW_MODE, true))
+    val isGridView: StateFlow<Boolean> = _isGridView.asStateFlow()
+
+    fun setGridView(grid: Boolean) {
+        _isGridView.value = grid
+        prefs.edit().putBoolean(KEY_VIEW_MODE, grid).apply()
+    }
 
     val uiState: StateFlow<PhotoUiState> = getPhotosUseCase()
         .map<List<Photo>, PhotoUiState> { PhotoUiState.Success(it) }
@@ -48,19 +58,5 @@ class GalleryViewModel @Inject constructor(
         }
     }
 
-    fun downloadPhoto(photo: Photo) {
-        val request = DownloadManager.Request(photo.url.toUri())
-            .setTitle(photo.title)
-            .setDescription("Downloading photo")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(
-                Environment.DIRECTORY_PICTURES,
-                "PhotoGallery/${photo.id}.jpg",
-            )
-            .setAllowedOverMetered(false)
-            .setAllowedOverRoaming(false)
-
-        val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        dm.enqueue(request)
-    }
 }
+

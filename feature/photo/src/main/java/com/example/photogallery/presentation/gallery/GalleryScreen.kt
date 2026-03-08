@@ -42,10 +42,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,8 +59,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private enum class ViewMode { Grid, List }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GalleryScreen(
@@ -74,7 +69,7 @@ fun GalleryScreen(
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
-    var viewMode by rememberSaveable { mutableStateOf(ViewMode.Grid) }
+    val isGridView by viewModel.isGridView.collectAsStateWithLifecycle()
 
     Scaffold(
         floatingActionButton = {
@@ -86,11 +81,9 @@ fun GalleryScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Photo Gallery") },
                 actions = {
-                    IconButton(onClick = {
-                        viewMode = if (viewMode == ViewMode.Grid) ViewMode.List else ViewMode.Grid
-                    }) {
+                    IconButton(onClick = { viewModel.setGridView(!isGridView) }) {
                         Icon(
-                            imageVector = if (viewMode == ViewMode.Grid) Icons.Filled.ViewList else Icons.Filled.GridView,
+                            imageVector = if (isGridView) Icons.Filled.ViewList else Icons.Filled.GridView,
                             contentDescription = "Toggle view",
                         )
                     }
@@ -115,9 +108,10 @@ fun GalleryScreen(
                 EmptyState(modifier = Modifier.fillMaxSize())
             } else {
                 val groups = remember(uploadedPhotos) { groupByDay(uploadedPhotos) }
-                when (viewMode) {
-                    ViewMode.Grid -> GroupedPhotoGrid(groups = groups, onPhotoClick = onPhotoClick)
-                    ViewMode.List -> GroupedPhotoList(groups = groups, onPhotoClick = onPhotoClick)
+                if (isGridView) {
+                    GroupedPhotoGrid(groups = groups, onPhotoClick = onPhotoClick)
+                } else {
+                    GroupedPhotoList(groups = groups, onPhotoClick = onPhotoClick)
                 }
             }
         }
@@ -131,9 +125,9 @@ private fun GroupedPhotoGrid(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(bottom = 80.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 80.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         groups.forEach { (label, dayPhotos) ->
