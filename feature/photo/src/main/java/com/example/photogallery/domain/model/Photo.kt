@@ -7,4 +7,5 @@ data class Photo(
     val url: String,
     val thumbnailUrl: String,
     val time: Long = 0L,
+    val note: String? = null,
 )

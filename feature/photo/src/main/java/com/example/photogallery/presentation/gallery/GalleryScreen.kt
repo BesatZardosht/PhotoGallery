@@ -1,10 +1,12 @@
 package com.example.photogallery.presentation.gallery
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,17 +14,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,22 +42,27 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material.icons.filled.BrokenImage
-import androidx.compose.material3.CircularProgressIndicator
 import coil3.compose.SubcomposeAsyncImage
 import com.example.photogallery.domain.model.Photo
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+private enum class ViewMode { Grid, List }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,20 +74,26 @@ fun GalleryScreen(
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    var viewMode by rememberSaveable { mutableStateOf(ViewMode.Grid) }
 
     Scaffold(
         floatingActionButton = {
             FloatingActionButton(onClick = onNavigateToUpload) {
-                Icon(
-                    imageVector = Icons.Filled.AddAPhoto,
-                    contentDescription = "Upload photo to Drive",
-                )
+                Icon(Icons.Filled.AddAPhoto, contentDescription = "Upload photo")
             }
         },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Photo Gallery") },
                 actions = {
+                    IconButton(onClick = {
+                        viewMode = if (viewMode == ViewMode.Grid) ViewMode.List else ViewMode.Grid
+                    }) {
+                        Icon(
+                            imageVector = if (viewMode == ViewMode.Grid) Icons.Filled.ViewList else Icons.Filled.GridView,
+                            contentDescription = "Toggle view",
+                        )
+                    }
                     IconButton(onClick = onSignOut) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
                     }
@@ -93,10 +114,11 @@ fun GalleryScreen(
             if (uploadedPhotos.isEmpty()) {
                 EmptyState(modifier = Modifier.fillMaxSize())
             } else {
-                GroupedPhotoGrid(
-                    photos = uploadedPhotos,
-                    onPhotoClick = onPhotoClick,
-                )
+                val groups = remember(uploadedPhotos) { groupByDay(uploadedPhotos) }
+                when (viewMode) {
+                    ViewMode.Grid -> GroupedPhotoGrid(groups = groups, onPhotoClick = onPhotoClick)
+                    ViewMode.List -> GroupedPhotoList(groups = groups, onPhotoClick = onPhotoClick)
+                }
             }
         }
     }
@@ -104,20 +126,17 @@ fun GalleryScreen(
 
 @Composable
 private fun GroupedPhotoGrid(
-    photos: List<Photo>,
+    groups: List<Pair<String, List<Photo>>>,
     onPhotoClick: (Photo) -> Unit,
 ) {
-    val groups = remember(photos) { groupByDay(photos) }
-
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(bottom = 80.dp), // avoid FAB overlap
+        contentPadding = PaddingValues(bottom = 80.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         groups.forEach { (label, dayPhotos) ->
-            // Full-width day header
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     text = label,
@@ -129,11 +148,111 @@ private fun GroupedPhotoGrid(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 )
             }
-
             items(dayPhotos, key = { it.id }) { photo ->
-                PhotoGridItem(
-                    photo = photo,
-                    onClick = { onPhotoClick(photo) },
+                GridPhotoItem(photo = photo, onClick = { onPhotoClick(photo) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupedPhotoList(
+    groups: List<Pair<String, List<Photo>>>,
+    onPhotoClick: (Photo) -> Unit,
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 80.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        groups.forEach { (label, dayPhotos) ->
+            item(key = "header_$label") {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+            itemsIndexed(dayPhotos, key = { _, photo -> photo.id }) { index, photo ->
+                ListPhotoItem(photo = photo, onClick = { onPhotoClick(photo) })
+                if (index < dayPhotos.lastIndex) {
+                    HorizontalDivider(modifier = Modifier.padding(start = 88.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridPhotoItem(photo: Photo, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        SubcomposeAsyncImage(
+            model = photo.thumbnailUrl,
+            contentDescription = photo.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+            loading = { androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(24.dp)) },
+            error = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxSize().padding(8.dp),
+                ) {
+                    Icon(Icons.Filled.BrokenImage, contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Not available", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ListPhotoItem(photo: Photo, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        SubcomposeAsyncImage(
+            model = photo.thumbnailUrl,
+            contentDescription = photo.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            loading = { androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp)) },
+            error = {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.BrokenImage, contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = formatTime(photo.time),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!photo.note.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = photo.note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -168,52 +287,6 @@ private fun EmptyState(modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun PhotoGridItem(
-    photo: Photo,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .aspectRatio(1f)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        SubcomposeAsyncImage(
-            model = photo.thumbnailUrl,
-            contentDescription = photo.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-            loading = {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
-            },
-            error = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.BrokenImage,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Not available",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-        )
-    }
-}
-
-// Groups photos by calendar day, sorted newest first
 private fun groupByDay(photos: List<Photo>): List<Pair<String, List<Photo>>> {
     val todayStart = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
@@ -236,9 +309,11 @@ private fun groupByDay(photos: List<Photo>): List<Pair<String, List<Photo>>> {
             val label = when {
                 dayStart >= todayStart -> "Today"
                 dayStart >= yesterdayStart -> "Yesterday"
-                else -> SimpleDateFormat("MMMM d, yyyy", Locale.getDefault())
-                    .format(Date(dayStart))
+                else -> SimpleDateFormat("MMMM d, yyyy", Locale.getDefault()).format(Date(dayStart))
             }
             label to dayPhotos
         }
 }
+
+private fun formatTime(millis: Long): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))

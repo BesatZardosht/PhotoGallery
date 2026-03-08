@@ -54,6 +54,7 @@ fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
                     url = u.driveUrl,
                     thumbnailUrl = u.localUri,
                     time = u.time,
+                    note = u.note,
                 )
             }
             NavHost(navController = navController, startDestination = GalleryRoute) {
