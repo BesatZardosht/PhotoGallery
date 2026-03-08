@@ -154,9 +154,10 @@ class DriveUploadService(
             .patch(multipartBody)
             .build()
 
-        val response = okHttpClient.newCall(request).execute()
-        if (!response.isSuccessful) {
-            throw IOException("Drive replace failed (${response.code}): ${response.body?.string()}")
+        okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("Drive replace failed (${response.code}): ${response.body?.string()}")
+            }
         }
     }
 
@@ -167,9 +168,10 @@ class DriveUploadService(
             .delete()
             .build()
 
-        val response = okHttpClient.newCall(request).execute()
-        if (!response.isSuccessful && response.code != 404) {
-            throw IOException("Drive delete failed (${response.code}): ${response.body?.string()}")
+        okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful && response.code != 404) {
+                throw IOException("Drive delete failed (${response.code}): ${response.body?.string()}")
+            }
         }
     }
 }
