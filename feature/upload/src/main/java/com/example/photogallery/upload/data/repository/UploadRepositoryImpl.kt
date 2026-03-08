@@ -87,12 +87,32 @@ class UploadRepositoryImpl(
     private fun compressImage(uri: Uri): ByteArray {
         val inputStream = context.contentResolver.openInputStream(uri)
             ?: throw IOException("Cannot open URI: $uri")
-        val bitmap = inputStream.use { BitmapFactory.decodeStream(it) }
+        val original = inputStream.use { BitmapFactory.decodeStream(it) }
             ?: throw IOException("Cannot decode image from URI: $uri")
 
-        return ByteArrayOutputStream().also { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
-        }.toByteArray()
+        val bitmap = if (original.width > MAX_IMAGE_DIMENSION || original.height > MAX_IMAGE_DIMENSION) {
+            val scale = MAX_IMAGE_DIMENSION.toFloat() / maxOf(original.width, original.height)
+            val scaled = Bitmap.createScaledBitmap(
+                original,
+                (original.width * scale).toInt(),
+                (original.height * scale).toInt(),
+                true,
+            )
+            original.recycle()
+            scaled
+        } else {
+            original
+        }
+
+        return ByteArrayOutputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            bitmap.recycle()
+            out.toByteArray()
+        }
+    }
+
+    companion object {
+        private const val MAX_IMAGE_DIMENSION = 1920
     }
 
     private fun photosDir(): File = File(context.filesDir, "photos").also { it.mkdirs() }
