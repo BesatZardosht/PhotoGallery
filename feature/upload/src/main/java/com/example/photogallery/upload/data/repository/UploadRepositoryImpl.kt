@@ -31,7 +31,12 @@ class UploadRepositoryImpl(
 
     override suspend fun updateNote(id: Long, note: String?) = dao.updateNote(id, note)
     override suspend fun updateTime(id: Long, time: Long) = dao.updateTime(id, time)
-    override suspend fun renamePhoto(id: Long, fileName: String) = dao.updateFileName(id, fileName)
+    override suspend fun replacePhoto(id: Long, fileId: String, uri: Uri, accessToken: String) {
+        val imageBytes = compressImage(uri)
+        driveUploadService.replaceFile(fileId, imageBytes, accessToken = accessToken)
+        dao.updateLocalUri(id, uri.toString())
+    }
+
     override suspend fun deletePhoto(id: Long, fileId: String, accessToken: String) {
         driveUploadService.deleteFile(fileId, accessToken)
         dao.deleteById(id)

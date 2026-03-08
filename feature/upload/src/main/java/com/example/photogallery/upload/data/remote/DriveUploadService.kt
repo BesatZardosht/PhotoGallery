@@ -131,6 +131,35 @@ class DriveUploadService(
         return json.decodeFromString<DriveFileResponse>(responseBody).id
     }
 
+    suspend fun replaceFile(
+        fileId: String,
+        imageBytes: ByteArray,
+        mimeType: String = "image/jpeg",
+        accessToken: String,
+    ) = withContext(Dispatchers.IO) {
+        val metadataJson = "{}"
+        val multipartBody = MultipartBody.Builder("drive_upload_boundary")
+            .setType("multipart/related".toMediaType())
+            .addPart(metadataJson.toRequestBody("application/json; charset=UTF-8".toMediaType()))
+            .addPart(imageBytes.toRequestBody(mimeType.toMediaType()))
+            .build()
+
+        val uploadUrl = "$DRIVE_UPLOAD_URL/$fileId".toHttpUrl().newBuilder()
+            .addQueryParameter("uploadType", "multipart")
+            .build()
+
+        val request = Request.Builder()
+            .url(uploadUrl)
+            .addHeader("Authorization", "Bearer $accessToken")
+            .patch(multipartBody)
+            .build()
+
+        val response = okHttpClient.newCall(request).execute()
+        if (!response.isSuccessful) {
+            throw IOException("Drive replace failed (${response.code}): ${response.body?.string()}")
+        }
+    }
+
     suspend fun deleteFile(fileId: String, accessToken: String) = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("$DRIVE_FILES_URL/$fileId")

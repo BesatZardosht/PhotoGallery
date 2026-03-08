@@ -10,6 +10,6 @@ interface UploadRepository {
     suspend fun uploadToDrive(uri: Uri, fileName: String, accessToken: String): UploadedPhoto
     suspend fun updateNote(id: Long, note: String?)
     suspend fun updateTime(id: Long, time: Long)
-    suspend fun renamePhoto(id: Long, fileName: String)
+    suspend fun replacePhoto(id: Long, fileId: String, uri: Uri, accessToken: String)
     suspend fun deletePhoto(id: Long, fileId: String, accessToken: String)
 }

@@ -1,9 +1,16 @@
 package com.example.photogallery.upload.presentation.detail
 
-import android.content.Intent
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,9 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -54,10 +63,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -70,17 +83,35 @@ fun UploadedPhotoDetailScreen(
     viewModel: UploadedPhotoDetailViewModel = hiltViewModel(),
 ) {
     val photo by viewModel.photo.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showNoteDialog by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
-    var showRenameDialog by rememberSaveable { mutableStateOf(false) }
+    var showSourcePicker by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var pendingDateMillis by rememberSaveable { mutableLongStateOf(0L) }
+    var cameraUri by remember { mutableStateOf<Uri?>(null) }
 
+    // Drive auth (used by both replace and delete)
     val driveAuthLauncher = rememberLauncherForActivityResult(StartIntentSenderForResult()) { result ->
-        viewModel.onDriveAuthResult(result.data)
+        viewModel.onDriveAuthResult(if (result.resultCode == Activity.RESULT_OK) result.data else null)
+    }
+
+    // Gallery picker
+    val galleryLauncher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+        uri?.let { viewModel.startReplace(it) }
+    }
+
+    // Camera capture
+    val takePictureLauncher = rememberLauncherForActivityResult(TakePicture()) { success ->
+        if (success) cameraUri?.let { viewModel.startReplace(it) }
+    }
+
+    // Camera permission
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(RequestPermission()) { granted ->
+        if (granted) cameraUri?.let { takePictureLauncher.launch(it) }
     }
 
     LaunchedEffect(Unit) {
@@ -92,6 +123,7 @@ fun UploadedPhotoDetailScreen(
                     )
                 is DetailEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 DetailEvent.PhotoDeleted -> onBack()
+                DetailEvent.ReplaceSuccess -> snackbarHostState.showSnackbar("Photo replaced successfully")
             }
         }
     }
@@ -107,8 +139,8 @@ fun UploadedPhotoDetailScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showRenameDialog = true }) {
-                        Icon(Icons.Filled.DriveFileRenameOutline, contentDescription = "Rename photo")
+                    IconButton(onClick = { showSourcePicker = true }) {
+                        Icon(Icons.Filled.AddAPhoto, contentDescription = "Replace photo")
                     }
                     IconButton(onClick = { showDeleteConfirm = true }) {
                         Icon(
@@ -228,15 +260,47 @@ fun UploadedPhotoDetailScreen(
             )
         }
 
-        // Rename dialog
-        if (showRenameDialog) {
-            RenameDialog(
-                initial = currentPhoto.fileName,
-                onConfirm = { name ->
-                    viewModel.renamePhoto(name)
-                    showRenameDialog = false
+        // Source picker (camera vs gallery)
+        if (showSourcePicker) {
+            AlertDialog(
+                onDismissRequest = { showSourcePicker = false },
+                title = { Text("Replace photo") },
+                text = {
+                    Column {
+                        TextButton(
+                            onClick = {
+                                showSourcePicker = false
+                                val uri = createCameraUri(context)
+                                cameraUri = uri
+                                val hasPerm = ContextCompat.checkSelfPermission(
+                                    context, Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasPerm) takePictureLauncher.launch(uri)
+                                else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Filled.CameraAlt, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Camera")
+                        }
+                        TextButton(
+                            onClick = {
+                                showSourcePicker = false
+                                galleryLauncher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Filled.Image, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Gallery")
+                        }
+                    }
                 },
-                onDismiss = { showRenameDialog = false },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { showSourcePicker = false }) { Text("Cancel") }
+                },
             )
         }
 
@@ -272,8 +336,7 @@ fun UploadedPhotoDetailScreen(
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            pendingDateMillis = datePickerState.selectedDateMillis
-                                ?: currentPhoto.time
+                            pendingDateMillis = datePickerState.selectedDateMillis ?: currentPhoto.time
                             showDatePicker = false
                             showTimePicker = true
                         },
@@ -356,35 +419,10 @@ private fun NoteDialog(
     )
 }
 
-@Composable
-private fun RenameDialog(
-    initial: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var text by remember { mutableStateOf(initial) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Rename photo") },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(text) },
-                enabled = text.isNotBlank(),
-            ) { Text("Rename") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+private fun createCameraUri(context: android.content.Context): Uri {
+    val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+    val file = File(File(context.cacheDir, "camera").also { it.mkdirs() }, "photo_$timeStamp.jpg")
+    return FileProvider.getUriForFile(context, "${context.packageName}.upload.fileprovider", file)
 }
 
 private fun formatDateTime(millis: Long): String =
