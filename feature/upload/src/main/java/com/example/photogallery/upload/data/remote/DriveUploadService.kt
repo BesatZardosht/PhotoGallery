@@ -130,4 +130,17 @@ class DriveUploadService(
 
         return json.decodeFromString<DriveFileResponse>(responseBody).id
     }
+
+    suspend fun deleteFile(fileId: String, accessToken: String) = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("$DRIVE_FILES_URL/$fileId")
+            .addHeader("Authorization", "Bearer $accessToken")
+            .delete()
+            .build()
+
+        val response = okHttpClient.newCall(request).execute()
+        if (!response.isSuccessful && response.code != 404) {
+            throw IOException("Drive delete failed (${response.code}): ${response.body?.string()}")
+        }
+    }
 }

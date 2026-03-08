@@ -24,4 +24,10 @@ interface UploadedPhotoDao {
 
     @Query("UPDATE uploaded_photos SET time = :time WHERE id = :id")
     suspend fun updateTime(id: Long, time: Long)
+
+    @Query("UPDATE uploaded_photos SET fileName = :fileName WHERE id = :id")
+    suspend fun updateFileName(id: Long, fileName: String)
+
+    @Query("DELETE FROM uploaded_photos WHERE id = :id")
+    suspend fun deleteById(id: Long)
 }
