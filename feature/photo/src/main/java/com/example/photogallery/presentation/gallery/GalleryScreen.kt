@@ -381,6 +381,7 @@ private fun ListPhotoItem(photo: Photo, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!photo.note.isNullOrBlank()) {
+                Spacer(Modifier.height(20.dp))
                 Text(
                     text = photo.note,
                     style = MaterialTheme.typography.bodyMedium,
