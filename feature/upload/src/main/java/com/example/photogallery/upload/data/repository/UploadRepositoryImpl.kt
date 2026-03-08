@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.net.toUri
 import com.example.photogallery.upload.data.local.dao.UploadedPhotoDao
 import com.example.photogallery.upload.data.local.entity.UploadedPhotoEntity
 import com.example.photogallery.upload.data.local.entity.toDomain
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 
 class UploadRepositoryImpl(
@@ -34,12 +36,14 @@ class UploadRepositoryImpl(
     override suspend fun replacePhoto(id: Long, fileId: String, uri: Uri, accessToken: String) {
         val imageBytes = compressImage(uri)
         driveUploadService.replaceFile(fileId, imageBytes, accessToken = accessToken)
-        dao.updateLocalUri(id, uri.toString())
+        val localUri = saveToInternalStorage(imageBytes, "$fileId.jpg")
+        dao.updateLocalUri(id, localUri.toString())
     }
 
     override suspend fun deletePhoto(id: Long, fileId: String, accessToken: String) {
         driveUploadService.deleteFile(fileId, accessToken)
         dao.deleteById(id)
+        File(photosDir(), "$fileId.jpg").delete()
     }
 
     override suspend fun uploadToDrive(
@@ -58,12 +62,13 @@ class UploadRepositoryImpl(
         )
 
         val driveUrl = "https://drive.google.com/file/d/$fileId/view"
+        val localUri = saveToInternalStorage(imageBytes, "$fileId.jpg")
 
         val entity = UploadedPhotoEntity(
             fileId = fileId,
             fileName = fileName,
             driveUrl = driveUrl,
-            localUri = uri.toString(),
+            localUri = localUri.toString(),
             note = note?.takeIf { it.isNotBlank() },
             time = time,
         )
@@ -80,5 +85,13 @@ class UploadRepositoryImpl(
         return ByteArrayOutputStream().also { out ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
         }.toByteArray()
+    }
+
+    private fun photosDir(): File = File(context.filesDir, "photos").also { it.mkdirs() }
+
+    private fun saveToInternalStorage(imageBytes: ByteArray, fileName: String): Uri {
+        val file = File(photosDir(), fileName)
+        file.writeBytes(imageBytes)
+        return file.toUri()
     }
 }
