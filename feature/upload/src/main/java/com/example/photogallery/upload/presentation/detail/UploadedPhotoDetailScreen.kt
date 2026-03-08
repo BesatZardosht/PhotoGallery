@@ -11,6 +11,8 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +21,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,7 +32,6 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,11 +42,9 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -66,6 +65,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -74,6 +74,7 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -90,30 +91,34 @@ fun UploadedPhotoDetailScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var showNoteDialog by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showSourcePicker by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var pendingDateMillis by rememberSaveable { mutableLongStateOf(0L) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
+    var noteText by rememberSaveable { mutableStateOf("") }
 
-    // Drive auth (used by both replace and delete)
+    // Sync note field when photo first loads or after replace
+    LaunchedEffect(photo?.id) {
+        noteText = photo?.note ?: ""
+    }
+
+    // Auto-save note with debounce
+    LaunchedEffect(noteText) {
+        delay(500)
+        if (photo != null) viewModel.saveNote(noteText)
+    }
+
     val driveAuthLauncher = rememberLauncherForActivityResult(StartIntentSenderForResult()) { result ->
         viewModel.onDriveAuthResult(if (result.resultCode == Activity.RESULT_OK) result.data else null)
     }
-
-    // Gallery picker
     val galleryLauncher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         uri?.let { viewModel.startReplace(it) }
     }
-
-    // Camera capture
     val takePictureLauncher = rememberLauncherForActivityResult(TakePicture()) { success ->
         if (success) cameraUri?.let { viewModel.startReplace(it) }
     }
-
-    // Camera permission
     val cameraPermissionLauncher = rememberLauncherForActivityResult(RequestPermission()) { granted ->
         if (granted) cameraUri?.let { takePictureLauncher.launch(it) }
     }
@@ -142,7 +147,6 @@ fun UploadedPhotoDetailScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                actions = {},
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
@@ -159,27 +163,33 @@ fun UploadedPhotoDetailScreen(
         val currentPhoto = photo!!
 
         Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            AsyncImage(
-                model = currentPhoto.localUri,
-                contentDescription = currentPhoto.fileName,
-                contentScale = ContentScale.Crop,
+            // Photo preview — same card style as upload screen
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(4f / 3f),
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .aspectRatio(4f / 3f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                OutlinedButton(
+                AsyncImage(
+                    model = currentPhoto.localUri,
+                    contentDescription = currentPhoto.fileName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            // Replace / Delete buttons
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FilledTonalButton(
                     onClick = { showSourcePicker = true },
                     modifier = Modifier.weight(1f),
                 ) {
@@ -201,87 +211,39 @@ fun UploadedPhotoDetailScreen(
                 }
             }
 
-            Column(modifier = Modifier.padding(16.dp)) {
-
-                // Time section
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Time",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = formatDateTime(currentPhoto.time),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    IconButton(onClick = { showDatePicker = true }) {
-                        Icon(Icons.Filled.Edit, contentDescription = "Edit time")
-                    }
-                }
-
-                Spacer(Modifier.height(20.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(16.dp))
-
-                // Note section
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+            // Time row
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Note",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
+                        text = "Time",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (currentPhoto.note != null) {
-                        IconButton(onClick = { showNoteDialog = true }) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Edit note")
-                        }
-                        IconButton(onClick = viewModel::deleteNote) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = "Delete note",
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                if (currentPhoto.note != null) {
                     Text(
-                        text = currentPhoto.note,
+                        text = formatDateTime(currentPhoto.time),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                } else {
-                    FilledTonalButton(onClick = { showNoteDialog = true }) {
-                        Icon(Icons.Filled.NoteAdd, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Add Note")
-                    }
+                }
+                IconButton(onClick = { showDatePicker = true }) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Edit time")
                 }
             }
-        }
 
-        // Note dialog
-        if (showNoteDialog) {
-            NoteDialog(
-                initial = currentPhoto.note ?: "",
-                onConfirm = { text ->
-                    viewModel.saveNote(text)
-                    showNoteDialog = false
-                },
-                onDismiss = { showNoteDialog = false },
+            // Note field (auto-saves with debounce)
+            OutlinedTextField(
+                value = noteText,
+                onValueChange = { noteText = it },
+                label = { Text("Note (optional)") },
+                placeholder = { Text("Add a note…") },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
-        // Source picker (camera vs gallery)
+        // Source picker
         if (showSourcePicker) {
             AlertDialog(
                 onDismissRequest = { showSourcePicker = false },
@@ -355,13 +317,11 @@ fun UploadedPhotoDetailScreen(
             DatePickerDialog(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {
-                    TextButton(
-                        onClick = {
-                            pendingDateMillis = datePickerState.selectedDateMillis ?: currentPhoto.time
-                            showDatePicker = false
-                            showTimePicker = true
-                        },
-                    ) { Text("Next") }
+                    TextButton(onClick = {
+                        pendingDateMillis = datePickerState.selectedDateMillis ?: currentPhoto.time
+                        showDatePicker = false
+                        showTimePicker = true
+                    }) { Text("Next") }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
@@ -386,19 +346,17 @@ fun UploadedPhotoDetailScreen(
                 title = { Text("Select Time") },
                 text = { TimePicker(state = timePickerState) },
                 confirmButton = {
-                    TextButton(
-                        onClick = {
-                            val newTime = Calendar.getInstance().apply {
-                                timeInMillis = pendingDateMillis
-                                set(Calendar.HOUR_OF_DAY, timePickerState.hour)
-                                set(Calendar.MINUTE, timePickerState.minute)
-                                set(Calendar.SECOND, 0)
-                                set(Calendar.MILLISECOND, 0)
-                            }.timeInMillis
-                            viewModel.updateTime(newTime)
-                            showTimePicker = false
-                        },
-                    ) { Text("Save") }
+                    TextButton(onClick = {
+                        val newTime = Calendar.getInstance().apply {
+                            timeInMillis = pendingDateMillis
+                            set(Calendar.HOUR_OF_DAY, timePickerState.hour)
+                            set(Calendar.MINUTE, timePickerState.minute)
+                            set(Calendar.SECOND, 0)
+                            set(Calendar.MILLISECOND, 0)
+                        }.timeInMillis
+                        viewModel.updateTime(newTime)
+                        showTimePicker = false
+                    }) { Text("Save") }
                 },
                 dismissButton = {
                     TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
@@ -406,38 +364,6 @@ fun UploadedPhotoDetailScreen(
             )
         }
     }
-}
-
-@Composable
-private fun NoteDialog(
-    initial: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var text by remember { mutableStateOf(initial) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial.isEmpty()) "Add Note" else "Edit Note") },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                placeholder = { Text("Write a note…") },
-                minLines = 3,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(text) },
-                enabled = text.isNotBlank(),
-            ) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
 }
 
 private fun createCameraUri(context: android.content.Context): Uri {
