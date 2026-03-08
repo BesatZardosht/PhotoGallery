@@ -46,6 +46,7 @@ fun AppNavHost(
         }
 
         is AuthSession.SignedIn -> {
+            val user = (session as AuthSession.SignedIn).user
             val navController = rememberNavController()
             val uploadViewModel: UploadViewModel = hiltViewModel()
             val uploadUiState by uploadViewModel.uiState.collectAsStateWithLifecycle()
@@ -71,6 +72,9 @@ fun AppNavHost(
                     },
                     onToggleTheme = onToggleTheme,
                     isDarkTheme = isDarkTheme,
+                    userName = user.displayName,
+                    userEmail = user.email,
+                    userPhotoUrl = user.photoUrl,
                 )
                 uploadGraph(navController)
             }

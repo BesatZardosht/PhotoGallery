@@ -21,9 +21,11 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.CloudUpload
@@ -32,6 +34,8 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -39,21 +43,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import coil3.compose.SubcomposeAsyncImage
 import com.example.photogallery.domain.model.Photo
 import java.text.SimpleDateFormat
@@ -70,10 +77,14 @@ fun GalleryScreen(
     uploadedPhotos: List<Photo> = emptyList(),
     onToggleTheme: () -> Unit = {},
     isDarkTheme: Boolean = false,
+    userName: String? = null,
+    userEmail: String? = null,
+    userPhotoUrl: String? = null,
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val isGridView by viewModel.isGridView.collectAsStateWithLifecycle()
+    var showAccountMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         floatingActionButton = {
@@ -85,20 +96,40 @@ fun GalleryScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Photo Gallery") },
                 actions = {
-                    IconButton(onClick = onToggleTheme) {
-                        Icon(
-                            imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                            contentDescription = if (isDarkTheme) "Switch to light mode" else "Switch to dark mode",
-                        )
-                    }
                     IconButton(onClick = { viewModel.setGridView(!isGridView) }) {
                         Icon(
                             imageVector = if (isGridView) Icons.Filled.ViewList else Icons.Filled.GridView,
                             contentDescription = "Toggle view",
                         )
                     }
-                    IconButton(onClick = onSignOut) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")
+                    Box {
+                        IconButton(onClick = { showAccountMenu = true }) {
+                            if (userPhotoUrl != null) {
+                                AsyncImage(
+                                    model = userPhotoUrl,
+                                    contentDescription = "Account",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape),
+                                )
+                            } else {
+                                Icon(Icons.Filled.AccountCircle, contentDescription = "Account")
+                            }
+                        }
+                        AccountDropdownMenu(
+                            expanded = showAccountMenu,
+                            onDismiss = { showAccountMenu = false },
+                            userName = userName,
+                            userEmail = userEmail,
+                            userPhotoUrl = userPhotoUrl,
+                            isDarkTheme = isDarkTheme,
+                            onToggleTheme = onToggleTheme,
+                            onSignOut = {
+                                showAccountMenu = false
+                                onSignOut()
+                            },
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -125,6 +156,105 @@ fun GalleryScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AccountDropdownMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    userName: String?,
+    userEmail: String?,
+    userPhotoUrl: String?,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    onSignOut: () -> Unit,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+    ) {
+        // User info header
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            if (userPhotoUrl != null) {
+                AsyncImage(
+                    model = userPhotoUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.AccountCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                if (!userName.isNullOrBlank()) {
+                    Text(
+                        text = userName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                if (!userEmail.isNullOrBlank()) {
+                    Text(
+                        text = userEmail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider()
+
+        // Dark mode toggle
+        DropdownMenuItem(
+            text = { Text("Dark mode") },
+            leadingIcon = {
+                Icon(
+                    imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                    contentDescription = null,
+                )
+            },
+            trailingIcon = {
+                Switch(
+                    checked = isDarkTheme,
+                    onCheckedChange = { onToggleTheme() },
+                )
+            },
+            onClick = onToggleTheme,
+        )
+
+        HorizontalDivider()
+
+        // Sign out
+        DropdownMenuItem(
+            text = {
+                Text(
+                    text = "Sign out",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            },
+            onClick = onSignOut,
+        )
     }
 }
 

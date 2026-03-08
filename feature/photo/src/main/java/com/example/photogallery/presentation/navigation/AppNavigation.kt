@@ -27,6 +27,9 @@ fun NavGraphBuilder.photoGraph(
     uploadedPhotos: List<Photo> = emptyList(),
     onToggleTheme: () -> Unit = {},
     isDarkTheme: Boolean = false,
+    userName: String? = null,
+    userEmail: String? = null,
+    userPhotoUrl: String? = null,
     onPhotoClick: (Photo) -> Unit = { photo ->
         navController.navigate(
             DetailRoute(
@@ -46,6 +49,9 @@ fun NavGraphBuilder.photoGraph(
             uploadedPhotos = uploadedPhotos,
             onToggleTheme = onToggleTheme,
             isDarkTheme = isDarkTheme,
+            userName = userName,
+            userEmail = userEmail,
+            userPhotoUrl = userPhotoUrl,
         )
     }
 
