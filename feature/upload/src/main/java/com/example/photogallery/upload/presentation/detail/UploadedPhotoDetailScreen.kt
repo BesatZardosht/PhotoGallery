@@ -88,6 +88,7 @@ fun UploadedPhotoDetailScreen(
     viewModel: UploadedPhotoDetailViewModel = hiltViewModel(),
 ) {
     val photo by viewModel.photo.collectAsStateWithLifecycle()
+    val isReplacing by viewModel.isReplacing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -98,10 +99,14 @@ fun UploadedPhotoDetailScreen(
     var pendingDateMillis by rememberSaveable { mutableLongStateOf(0L) }
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     var noteText by rememberSaveable { mutableStateOf("") }
+    var localTime by rememberSaveable { mutableLongStateOf(0L) }
 
-    // Sync note field when photo first loads or after replace
+    // Sync local state when photo first loads or after replace
     LaunchedEffect(photo?.id) {
-        noteText = photo?.note ?: ""
+        photo?.let {
+            noteText = it.note ?: ""
+            localTime = it.time
+        }
     }
 
     // Auto-save note with debounce
@@ -170,7 +175,7 @@ fun UploadedPhotoDetailScreen(
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Photo preview — same card style as upload screen
+            // Photo preview
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -223,7 +228,7 @@ fun UploadedPhotoDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = formatDateTime(currentPhoto.time),
+                        text = formatDateTime(localTime),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -243,7 +248,19 @@ fun UploadedPhotoDetailScreen(
             )
         }
 
-        // Source picker
+        // Replace loading overlay
+        if (isReplacing) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        // Source picker dialog
         if (showSourcePicker) {
             AlertDialog(
                 onDismissRequest = { showSourcePicker = false },
@@ -312,13 +329,13 @@ fun UploadedPhotoDetailScreen(
         // Step 1: Date picker
         if (showDatePicker) {
             val datePickerState = rememberDatePickerState(
-                initialSelectedDateMillis = currentPhoto.time,
+                initialSelectedDateMillis = localTime,
             )
             DatePickerDialog(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {
                     TextButton(onClick = {
-                        pendingDateMillis = datePickerState.selectedDateMillis ?: currentPhoto.time
+                        pendingDateMillis = datePickerState.selectedDateMillis ?: localTime
                         showDatePicker = false
                         showTimePicker = true
                     }) { Text("Next") }
@@ -333,8 +350,8 @@ fun UploadedPhotoDetailScreen(
 
         // Step 2: Time picker
         if (showTimePicker) {
-            val cal = remember(currentPhoto.time) {
-                Calendar.getInstance().apply { timeInMillis = currentPhoto.time }
+            val cal = remember(localTime) {
+                Calendar.getInstance().apply { timeInMillis = localTime }
             }
             val timePickerState = rememberTimePickerState(
                 initialHour = cal.get(Calendar.HOUR_OF_DAY),
@@ -354,9 +371,10 @@ fun UploadedPhotoDetailScreen(
                             set(Calendar.SECOND, 0)
                             set(Calendar.MILLISECOND, 0)
                         }.timeInMillis
+                        localTime = newTime
                         viewModel.updateTime(newTime)
                         showTimePicker = false
-                    }) { Text("Save") }
+                    }) { Text("OK") }
                 },
                 dismissButton = {
                     TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }

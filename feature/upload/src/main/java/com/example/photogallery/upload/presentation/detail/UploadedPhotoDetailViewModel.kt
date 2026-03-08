@@ -21,10 +21,12 @@ import com.google.android.gms.common.api.Scope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -60,29 +62,28 @@ class UploadedPhotoDetailViewModel @Inject constructor(
     private val _events = MutableSharedFlow<DetailEvent>()
     val events: SharedFlow<DetailEvent> = _events.asSharedFlow()
 
-    // At most one pending Drive-auth operation at a time
+    private val _isReplacing = MutableStateFlow(false)
+    val isReplacing: StateFlow<Boolean> = _isReplacing.asStateFlow()
+
     private var pendingReplaceUri: Uri? = null
     private var pendingDelete = false
 
-    // ── Notes ──────────────────────────────────────────────────────────────
+    // ── Save changes (note + time together) ───────────────────────────────
 
     fun saveNote(note: String) {
-        viewModelScope.launch { updateNoteUseCase(uploadId, note.trimEnd().ifBlank { null }) }
+        viewModelScope.launch {
+            updateNoteUseCase(uploadId, note.trimEnd().ifBlank { null })
+        }
     }
-
-    fun deleteNote() {
-        viewModelScope.launch { updateNoteUseCase(uploadId, null) }
-    }
-
-    // ── Time ───────────────────────────────────────────────────────────────
 
     fun updateTime(time: Long) {
-        viewModelScope.launch { updateTimeUseCase(uploadId, time) }
+        viewModelScope.launch {
+            updateTimeUseCase(uploadId, time)
+        }
     }
 
     // ── Replace ────────────────────────────────────────────────────────────
 
-    /** Called once the user has picked a new photo URI. */
     fun startReplace(uri: Uri) {
         viewModelScope.launch {
             val authResult = try {
@@ -161,11 +162,14 @@ class UploadedPhotoDetailViewModel @Inject constructor(
 
     private suspend fun doReplace(uri: Uri, accessToken: String) {
         val fileId = photo.value?.fileId ?: return
+        _isReplacing.value = true
         try {
             replaceUploadedPhotoUseCase(uploadId, fileId, uri, accessToken)
             _events.emit(DetailEvent.ReplaceSuccess)
         } catch (e: Exception) {
             _events.emit(DetailEvent.ShowError(e.message ?: "Replace failed"))
+        } finally {
+            _isReplacing.value = false
         }
     }
 
