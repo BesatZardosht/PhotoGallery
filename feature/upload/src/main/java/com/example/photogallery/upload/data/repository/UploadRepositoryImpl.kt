@@ -37,15 +37,21 @@ class UploadRepositoryImpl(
         withContext(Dispatchers.IO) {
             val imageBytes = compressImage(uri)
             driveUploadService.replaceFile(fileId, imageBytes, accessToken = accessToken)
-            val localUri = saveToInternalStorage(imageBytes, "$fileId.jpg")
+            // Delete old local file so stale data doesn't accumulate
+            val oldLocalUri = dao.getByIdOnce(id)?.localUri
+            oldLocalUri?.let { File(Uri.parse(it).path ?: return@let).delete() }
+            // Use a unique filename so the URI changes and Coil doesn't serve a cached version
+            val localUri = saveToInternalStorage(imageBytes, "${fileId}_${System.currentTimeMillis()}.jpg")
             dao.updateLocalUri(id, localUri.toString())
         }
 
-    override suspend fun deletePhoto(id: Long, fileId: String, accessToken: String) {
-        driveUploadService.deleteFile(fileId, accessToken)
-        dao.deleteById(id)
-        File(photosDir(), "$fileId.jpg").delete()
-    }
+    override suspend fun deletePhoto(id: Long, fileId: String, accessToken: String) =
+        withContext(Dispatchers.IO) {
+            driveUploadService.deleteFile(fileId, accessToken)
+            val localUri = dao.getByIdOnce(id)?.localUri
+            dao.deleteById(id)
+            localUri?.let { File(Uri.parse(it).path ?: return@let).delete() }
+        }
 
     override suspend fun uploadToDrive(
         uri: Uri,

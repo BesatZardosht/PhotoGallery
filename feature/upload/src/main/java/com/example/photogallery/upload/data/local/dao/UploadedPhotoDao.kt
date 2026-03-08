@@ -16,6 +16,9 @@ interface UploadedPhotoDao {
     @Query("SELECT * FROM uploaded_photos WHERE id = :id")
     fun getById(id: Long): Flow<UploadedPhotoEntity?>
 
+    @Query("SELECT * FROM uploaded_photos WHERE id = :id LIMIT 1")
+    suspend fun getByIdOnce(id: Long): UploadedPhotoEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(photo: UploadedPhotoEntity): Long
 
