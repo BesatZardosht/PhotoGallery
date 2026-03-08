@@ -27,7 +27,9 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +68,8 @@ fun GalleryScreen(
     onSignOut: () -> Unit,
     onNavigateToUpload: () -> Unit,
     uploadedPhotos: List<Photo> = emptyList(),
+    onToggleTheme: () -> Unit = {},
+    isDarkTheme: Boolean = false,
     viewModel: GalleryViewModel = hiltViewModel(),
 ) {
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -81,6 +85,12 @@ fun GalleryScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Photo Gallery") },
                 actions = {
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                            contentDescription = if (isDarkTheme) "Switch to light mode" else "Switch to dark mode",
+                        )
+                    }
                     IconButton(onClick = { viewModel.setGridView(!isGridView) }) {
                         Icon(
                             imageVector = if (isGridView) Icons.Filled.ViewList else Icons.Filled.GridView,

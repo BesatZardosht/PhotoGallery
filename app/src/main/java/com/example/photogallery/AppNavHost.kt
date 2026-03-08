@@ -24,12 +24,15 @@ import com.example.photogallery.upload.presentation.navigation.UploadedPhotoDeta
 import com.example.photogallery.upload.presentation.navigation.uploadGraph
 
 @Composable
-fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
+fun AppNavHost(
+    onToggleTheme: () -> Unit,
+    isDarkTheme: Boolean,
+    authViewModel: AuthViewModel = hiltViewModel(),
+) {
     val session by authViewModel.session.collectAsStateWithLifecycle()
 
     when (session) {
         AuthSession.Loading -> {
-            // Wait for DataStore to emit before committing to a start destination.
             Box(Modifier.fillMaxSize()) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             }
@@ -66,6 +69,8 @@ fun AppNavHost(authViewModel: AuthViewModel = hiltViewModel()) {
                     onPhotoClick = { photo ->
                         navController.navigate(UploadedPhotoDetailRoute(uploadId = -photo.id.toLong()))
                     },
+                    onToggleTheme = onToggleTheme,
+                    isDarkTheme = isDarkTheme,
                 )
                 uploadGraph(navController)
             }

@@ -25,6 +25,8 @@ fun NavGraphBuilder.photoGraph(
     onSignOut: () -> Unit,
     onNavigateToUpload: () -> Unit,
     uploadedPhotos: List<Photo> = emptyList(),
+    onToggleTheme: () -> Unit = {},
+    isDarkTheme: Boolean = false,
     onPhotoClick: (Photo) -> Unit = { photo ->
         navController.navigate(
             DetailRoute(
@@ -42,6 +44,8 @@ fun NavGraphBuilder.photoGraph(
             onSignOut = onSignOut,
             onNavigateToUpload = onNavigateToUpload,
             uploadedPhotos = uploadedPhotos,
+            onToggleTheme = onToggleTheme,
+            isDarkTheme = isDarkTheme,
         )
     }
 
