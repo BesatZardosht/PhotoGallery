@@ -125,7 +125,7 @@ fun UploadScreen(
                         IntentSenderRequest.Builder(event.pendingIntent).build()
                     )
                 is UploadEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
-                is UploadEvent.UploadSuccess -> snackbarHostState.showSnackbar("Photo saved successfully!")
+                is UploadEvent.UploadSuccess -> onBack()
             }
         }
     }
