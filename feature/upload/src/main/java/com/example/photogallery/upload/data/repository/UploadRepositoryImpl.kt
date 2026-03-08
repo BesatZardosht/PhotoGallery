@@ -50,7 +50,8 @@ class UploadRepositoryImpl(
             driveUploadService.deleteFile(fileId, accessToken)
             val localUri = dao.getByIdOnce(id)?.localUri
             dao.deleteById(id)
-            localUri?.let { File(Uri.parse(it).path ?: return@let).delete() }
+            localUri?.let { File(it.toUri().path ?: return@let).delete() }
+            Unit
         }
 
     override suspend fun uploadToDrive(
