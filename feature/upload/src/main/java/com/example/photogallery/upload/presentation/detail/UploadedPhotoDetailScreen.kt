@@ -74,6 +74,8 @@ import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.delay
 import java.io.File
 import java.text.SimpleDateFormat
@@ -100,6 +102,7 @@ fun UploadedPhotoDetailScreen(
     var cameraUri by remember { mutableStateOf<Uri?>(null) }
     var noteText by rememberSaveable { mutableStateOf("") }
     var localTime by rememberSaveable { mutableLongStateOf(0L) }
+    var imageKey by remember { mutableIntStateOf(0) }
 
     // Sync local state when photo first loads or after replace
     LaunchedEffect(photo?.id) {
@@ -137,7 +140,10 @@ fun UploadedPhotoDetailScreen(
                     )
                 is DetailEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 DetailEvent.PhotoDeleted -> onBack()
-                DetailEvent.ReplaceSuccess -> snackbarHostState.showSnackbar("Photo replaced successfully")
+                DetailEvent.ReplaceSuccess -> {
+                    imageKey++
+                    snackbarHostState.showSnackbar("Photo replaced successfully")
+                }
             }
         }
     }
@@ -185,7 +191,10 @@ fun UploadedPhotoDetailScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 AsyncImage(
-                    model = currentPhoto.localUri,
+                    model = ImageRequest.Builder(context)
+                        .data(currentPhoto.localUri)
+                        .memoryCacheKey("${currentPhoto.localUri}-$imageKey")
+                        .build(),
                     contentDescription = currentPhoto.fileName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
